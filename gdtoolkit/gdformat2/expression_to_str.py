@@ -2256,9 +2256,20 @@ def _attribute_to_str(node: Tree) -> str:
                 parts.append(str(c.value))
             # Skip other tokens (colon etc.)
         else:  # Tree child like attribute_name
+            # `attribute_name: NAME | node_name_keyword`, and `node_name_keyword` wraps a
+            # keyword token (INF, PI, TAU, NAN, ...) in a rule of its own, so the name can
+            # sit one level deeper than a direct NAME token. Emitting only direct NAME
+            # tokens dropped it: `Vector2.INF` serialized as `Vector2.`.
             for sub_c in getattr(c, "children", []):
                 if isinstance(sub_c, Token) and str(sub_c.type).lower() == "name":
                     parts.append(str(sub_c.value))
+                elif (
+                    isinstance(sub_c, Tree)
+                    and str(sub_c.data).lower() == "node_name_keyword"
+                ):
+                    for kw_c in getattr(sub_c, "children", []):
+                        if isinstance(kw_c, Token):
+                            parts.append(str(kw_c.value))
     return "".join(parts)
 
 

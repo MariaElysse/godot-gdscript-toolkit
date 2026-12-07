@@ -269,12 +269,12 @@ def _format_code(
                     formatted_code=formatted_code,
                     style=style,
                 )
-    except lark.exceptions.UnexpectedToken as e:
+    except lark.exceptions.UnexpectedInput as e:
+        # `UnexpectedToken` (what the parser raises on a bad token) derives from
+        # `UnexpectedInput`, so the base class covers every parse failure shape. Print the
+        # exception's own message - the class docstring says nothing about the file.
         success = False
-        print(
-            f"STDIN:\n{lark.exceptions.UnexpectedToken.__doc__ or str(e)}",
-            file=sys.stderr,
-        )
+        print(f"Failed to parse: {e}", file=sys.stderr)
     except TreeInvariantViolation:
         success = False
         print("Failed to format, formatted code parse tree differs", file=sys.stderr)

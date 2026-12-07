@@ -81,7 +81,10 @@ def format_and_compare_with_safety(
 
     formatted_code = _gdformat2_format(tree, style)
 
-    # Run safety checks (even if output differs - they validate structure preservation)
+    # Like format_and_compare, the output must match the expectation; only then do the
+    # safety checks run (they validate structure preservation of the formatted code).
+    _compare(formatted_code, expected_output_code)
+
     try:
         check_all_safety(input_code, tree, formatted_code, style)
     except Exception as e:

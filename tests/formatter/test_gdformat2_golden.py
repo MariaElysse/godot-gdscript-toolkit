@@ -14,7 +14,11 @@ import pytest
 from gdtoolkit.gdformat2.parser import parser as p
 from gdtoolkit.gdformat2.formatter import format_code
 from gdtoolkit.gdformat2.style_config import StyleConfig
-from .common_gdformat2 import format_and_compare, MAX_LINE_LENGTH
+from .common_gdformat2 import (
+    format_and_compare,
+    format_and_compare_with_safety,
+    MAX_LINE_LENGTH,
+)
 
 DATA_DIR = "input-output-pairs"
 
@@ -488,6 +492,24 @@ def test_guide_divergence(test_name):
 )
 def test_formatting_basic(input_code: str, expected_output: str):
     format_and_compare(input_code, expected_output)
+
+
+def test_keyword_attribute_names_are_preserved():
+    """Regression for `.INF`-style attribute names.
+
+    `attribute_name: NAME | node_name_keyword`, and `node_name_keyword` wraps a keyword
+    token (INF, PI, TAU, NAN, ...) in a grammar rule of its own. `_attribute_to_str` used
+    to emit only direct NAME tokens, so `Vector2.INF` serialized as `Vector2.` - invalid
+    code that the safety checks then (correctly) refused to write, failing the whole run.
+    """
+    input_code = (
+        "func f():\n"
+        "\tx = Vector2.INF\n"
+        "\ty = obj.PI\n"
+        "\tz = w.NAN + q.TAU\n"
+        "\tv = node.wait\n"
+    )
+    format_and_compare_with_safety(input_code, input_code)
 
 
 def test_indentation_tabs():
