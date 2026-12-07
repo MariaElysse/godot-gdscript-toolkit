@@ -512,6 +512,24 @@ def test_keyword_attribute_names_are_preserved():
     format_and_compare_with_safety(input_code, input_code)
 
 
+def test_super_method_calls_are_preserved():
+    """Regression for `super.method()`.
+
+    `super_expr` has two shapes - bare `super(args)` and `super.method(args)` -
+    and the serializer joined every Tree child into `super(...)`, so the method
+    form lost its dot: `super.run()` rendered as `super(run)`, and with arguments
+    as `super(run, args)`.
+    """
+    input_code = (
+        "func f():\n"
+        "\tsuper()\n"
+        "\tsuper.run()\n"
+        "\tsuper.run(1, 2)\n"
+        "\tsuper._init()\n"
+    )
+    format_and_compare_with_safety(input_code, input_code)
+
+
 def test_indentation_tabs():
     """Test that default formatting uses tabs."""
     input_code = "\n".join(

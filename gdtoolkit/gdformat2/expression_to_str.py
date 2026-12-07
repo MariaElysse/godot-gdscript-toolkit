@@ -324,15 +324,9 @@ def expression_to_str(expression):
             )
         ),
         # `super(...)` is its own grammar node for the same reason, and had the same gap: the
-        # generic fallback rendered `super ( party, item_data )`. Its one Tree child is the
-        # `arguments` node, which is absent for a bare `super()`.
-        "super_expr": lambda e: "super({})".format(
-            ", ".join(
-                expression_to_str(child)
-                for child in getattr(e, "children", [])
-                if isinstance(child, Tree)
-            )
-        ),
+        # generic fallback rendered `super ( party, item_data )`. The method form
+        # `super.method(...)` was broken too - see `_super_expr_to_str`.
+        "super_expr": _super_expr_to_str,
         "var_capture_pattern": lambda e: f"var {expression_to_str(e.children[0])}",
         "etc_pattern": lambda _: "..",
         "wildcard_pattern": lambda _: "_",
@@ -2256,21 +2250,53 @@ def _attribute_to_str(node: Tree) -> str:
                 parts.append(str(c.value))
             # Skip other tokens (colon etc.)
         else:  # Tree child like attribute_name
-            # `attribute_name: NAME | node_name_keyword`, and `node_name_keyword` wraps a
-            # keyword token (INF, PI, TAU, NAN, ...) in a rule of its own, so the name can
-            # sit one level deeper than a direct NAME token. Emitting only direct NAME
-            # tokens dropped it: `Vector2.INF` serialized as `Vector2.`.
-            for sub_c in getattr(c, "children", []):
-                if isinstance(sub_c, Token) and str(sub_c.type).lower() == "name":
-                    parts.append(str(sub_c.value))
-                elif (
-                    isinstance(sub_c, Tree)
-                    and str(sub_c.data).lower() == "node_name_keyword"
-                ):
-                    for kw_c in getattr(sub_c, "children", []):
-                        if isinstance(kw_c, Token):
-                            parts.append(str(kw_c.value))
+            parts.append(_attribute_name_to_str(c))
     return "".join(parts)
+
+
+def _attribute_name_to_str(node) -> str:
+    """Render one `attribute_name`: `NAME | node_name_keyword`.
+
+    `node_name_keyword` wraps a keyword token (INF, PI, TAU, NAN, ...) in a rule
+    of its own, so the name can sit one level deeper than a direct NAME token.
+    Emitting only direct NAME tokens dropped it: `Vector2.INF` serialized as
+    `Vector2.`.
+    """
+    parts = []
+    for child in getattr(node, "children", []):
+        if child is None:
+            continue
+        if isinstance(child, Token):
+            parts.append(str(child.value))
+        elif isinstance(child, Tree) and str(child.data).lower() == "node_name_keyword":
+            for kw_c in getattr(child, "children", []):
+                if isinstance(kw_c, Token):
+                    parts.append(str(kw_c.value))
+    return "".join(parts)
+
+
+def _super_expr_to_str(node: Tree) -> str:
+    """Format `super()` and `super.method()`.
+
+    Grammar: super_expr -> SUPER PARENTHESIS_OPEN [arguments] PARENTHESIS_CLOSE
+                         | SUPER PERIOD attribute_name PARENTHESIS_OPEN [arguments] PARENTHESIS_CLOSE
+
+    The serializer used to join every Tree child into `super(...)`, so the method
+    form lost its dot and rendered `super(method)`, or `super(method, args)` with
+    arguments. The SUPER token and the parenthesis tokens are punctuation around
+    the output; only the `attribute_name` and `arguments` children carry content.
+    """
+    method = ""
+    args = ""
+    for child in getattr(node, "children", []):
+        if not isinstance(child, Tree):
+            continue
+        rule = str(getattr(child, "data", "")).lower()
+        if rule == "attribute_name":
+            method = "." + _attribute_name_to_str(child)
+        elif rule == "arguments":
+            args = expression_to_str(child)
+    return "super{}({})".format(method, args)
 
 
 def _pattern_items_to_str(node) -> str:
