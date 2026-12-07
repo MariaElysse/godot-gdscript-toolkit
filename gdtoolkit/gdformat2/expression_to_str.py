@@ -2279,7 +2279,8 @@ def _super_expr_to_str(node: Tree) -> str:
     """Format `super()` and `super.method()`.
 
     Grammar: super_expr -> SUPER PARENTHESIS_OPEN [arguments] PARENTHESIS_CLOSE
-                         | SUPER PERIOD attribute_name PARENTHESIS_OPEN [arguments] PARENTHESIS_CLOSE
+             | SUPER PERIOD attribute_name PARENTHESIS_OPEN [arguments]
+               PARENTHESIS_CLOSE
 
     The serializer used to join every Tree child into `super(...)`, so the method
     form lost its dot and rendered `super(method)`, or `super(method, args)` with
