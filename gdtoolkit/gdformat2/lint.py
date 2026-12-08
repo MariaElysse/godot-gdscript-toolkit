@@ -482,9 +482,7 @@ def _check_continuation_indent(context: _Context) -> List[Problem]:
         one_level = opener_indent + context.tab_characters
         actual = context.indentation_width(content[0])
         if actual != one_level:
-            levels = max(
-                (actual - opener_indent) // context.tab_characters, 0
-            )
+            levels = max((actual - opener_indent) // context.tab_characters, 0)
             problems.append(
                 Problem(
                     check="continuation-indent",
@@ -493,7 +491,9 @@ def _check_continuation_indent(context: _Context) -> List[Problem]:
                     message=(
                         "a continuation line takes a single indent level, and this "
                         "block uses {}".format(
-                            "none" if levels == 0 else ("one" if levels == 1 else str(levels))
+                            "none"
+                            if levels == 0
+                            else ("one" if levels == 1 else str(levels))
                         )
                     ),
                     suggestion=(

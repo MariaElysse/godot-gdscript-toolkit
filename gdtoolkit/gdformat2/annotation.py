@@ -192,8 +192,6 @@ def format_annotation(  # noqa: C901
             lines.append((None, f"{inner_indent}{joined}{suffix}"))
     elif args_list:
         # One argument per line, each on its own continuation line.
-        from .expression_utils import continuation_indent
-
         arg_indent = continuation_indent(indent_string)
         lines[-1] = (line_num, f"{indent_string}{name}({_suffix(open_comments)}")
         for i, arg in enumerate(args_list):
