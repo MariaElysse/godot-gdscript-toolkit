@@ -1048,9 +1048,9 @@ def _pattern_list_with_backslashes(items, indent_string, suffix, line_no, max_le
     """
     if len(items) < 2:
         return None
-    continuation = indent_string + "\t\t"
+    continuation = continuation_indent(indent_string)
     # Every group but the last ends in `, \`, and the last carries the colon (and any guard),
-    # so measure against the wider continuation indent with room for both.
+    # so measure against the continuation indent with room for both.
     budget = max_len - len(suffix.replace("\t", "    ")) - 3
     groups = []
     current = ""

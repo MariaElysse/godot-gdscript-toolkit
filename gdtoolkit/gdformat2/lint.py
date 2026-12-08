@@ -13,10 +13,9 @@ The checks, and why the formatter cannot do them:
 
 - `code-order` - moving a declaration changes what the rest of the class sees, and a `var`
   initializer can reference an earlier one, so reordering is not safe to automate.
-- `continuation-indent` - the guide asks for two indent levels on a continuation line, and
-  gdformat2 writes them, so this reports code that has not been through the formatter. A block
-  is judged as a block, and one level is accepted where two would put a line over the limit,
-  which is the one case where the two guide rules conflict.
+- `continuation-indent` - a continuation line takes a single indent level, and gdformat2 writes
+  them, so this reports code that has not been through the formatter: a `(` block or a backslash
+  continuation whose first line is not one level from the line that opens it.
 - `unbreakable-line` - a line whose widest token cannot fit the limit no matter how it is
   wrapped. gdformat2 wraps everything it can, so a line it could not shorten is reported with
   the token that is too wide.
@@ -458,16 +457,16 @@ def _function_section(function: Tree) -> str:
 
 
 def _check_continuation_indent(context: _Context) -> List[Problem]:
-    """The guide's two indent levels for a continuation line.
+    """A single indent level for a continuation line.
 
     A continuation line starts inside brackets opened on an earlier line, or follows a line
-    ending in a backslash. Arrays, dictionaries and enums are the guide's exception and take a
-    single level, so only a `(` block or a backslash continuation is checked.
+    ending in a backslash. Arrays, dictionaries and enums take a single level as well, so only
+    a `(` block or a backslash continuation is checked.
 
-    A `(` block is judged as a block, because its indent is a property of the block: the guide
-    asks for two levels, and gdformat2 drops a whole block to one when two would put a line over
-    the limit, which is the one case where one level is right. Judging line by line would flag
-    every line of such a block, and would miss that the block is the unit the formatter chose.
+    A `(` block is judged as a block, because its indent is a property of the block: gdformat2
+    writes a block's content one level from the line that opens the expression, and the check
+    reports a block that departs from that. Judging line by line would flag every line of a
+    misindented block, and would miss that the block is the unit the formatter chose.
     """
     problems = []
     blocks, backslashes = _continuation_blocks(context)
@@ -480,33 +479,25 @@ def _check_continuation_indent(context: _Context) -> List[Problem]:
             # block's first content line here.
             continue
         content = context.lines[start:end]
-        two_levels = opener_indent + 2 * context.tab_characters
         one_level = opener_indent + context.tab_characters
-        # The formatter's rule, as the same predicate: one level is right for a block that fits
-        # at one level and would not fit at two. A block that is over the limit either way keeps
-        # two levels, so its long line is the `unbreakable-line` check's business rather than an
-        # indent problem.
-        widths = [context.display_width(line) for line in content]
-        relaxes = bool(widths) and (
-            max(widths)
-            <= context.max_line_length
-            < max(widths) + context.tab_characters
-        )
-        expected = one_level if relaxes else two_levels
         actual = context.indentation_width(content[0])
-        if actual < expected:
+        if actual != one_level:
+            levels = max(
+                (actual - opener_indent) // context.tab_characters, 0
+            )
             problems.append(
                 Problem(
                     check="continuation-indent",
                     line=start + 1,
                     column=0,
                     message=(
-                        "the guide asks for two indent levels on a continuation line, and this "
-                        "block uses {}".format("one" if actual == one_level else "none")
+                        "a continuation line takes a single indent level, and this "
+                        "block uses {}".format(
+                            "none" if levels == 0 else ("one" if levels == 1 else str(levels))
+                        )
                     ),
                     suggestion=(
-                        "indent the block two levels from the line that opens the expression "
-                        "(arrays, dictionaries and enums are the exception and keep one)"
+                        "indent the block one level from the line that opens the expression"
                     ),
                     section="format-multiline-statements-for-readability",
                 )
@@ -516,12 +507,7 @@ def _check_continuation_indent(context: _Context) -> List[Problem]:
         levels = (
             context.indentation_width(following) - opener_indent
         ) // context.tab_characters
-        if levels >= 2:
-            continue
-        if (
-            context.display_width(following) + (2 - levels) * context.tab_characters
-            > context.max_line_length
-        ):
+        if levels == 1:
             continue
         problems.append(
             Problem(
@@ -529,11 +515,11 @@ def _check_continuation_indent(context: _Context) -> List[Problem]:
                 line=line_index + 2,
                 column=0,
                 message=(
-                    "the guide asks for two indent levels on a continuation line, and this "
-                    "uses {}".format(levels if levels else "none")
+                    "a continuation line takes a single indent level, and this "
+                    "uses {}".format(levels if levels > 0 else "none")
                 ),
                 suggestion=(
-                    "indent it two levels from the line that ends in a backslash"
+                    "indent it one level from the line that ends in a backslash"
                 ),
                 section="format-multiline-statements-for-readability",
             )

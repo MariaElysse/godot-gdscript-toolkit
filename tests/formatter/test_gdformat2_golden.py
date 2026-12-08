@@ -71,6 +71,14 @@ GDFORMAT2_STYLE_GUIDE_DIVERGENCES: Dict[str, str] = {
     "short_boolean_test_expressions": "boolean operators converted to and/or/not",
     # The style guide lower-cases hexadecimal digits; the golden keeps the author's case.
     "simple_atom_expressions": "hexadecimal digits lower-cased",
+    # The golden omits the trailing comma on a multiline collection the author did not write
+    # one for; the style guide requires it. These carried the continuation-indent divergence
+    # too, which is gone now that a continuation line takes a single level like the golden's.
+    "complex_function_definitions": "multiline trailing comma",
+    "long_multistatement_lambdas": "multiline trailing comma",
+    "long_unistatement_lambdas": "multiline trailing comma",
+    "parentheses_expressions_removal": "single-line dict brace spacing; "
+    "multiline trailing comma",
 }
 
 
@@ -84,6 +92,14 @@ GDFORMAT2_GUIDE_DIVERGENCES: Dict[str, str] = {
     # is legacy's shape; gdformat2 writes `.append(`, since the guide's whitespace rule forbids
     # the extra space and its own example writes `position.x = 5`.
     "bug_160_multiline_call_chaining": "no space after the dot in a wrapped chain",
+    "attribute_expressions": "no space after the dot in a wrapped chain",
+    "bug_339_multiline_lambda": "no space after the dot in a wrapped chain",
+    "call_expressions": "no space after the dot in a wrapped chain",
+    "long_attribute_expression_corner_case": "no space after the dot in a wrapped chain",
+    "complex_dot_chains": "no space after the dot in a wrapped chain; "
+    "single-line dict brace spacing",
+    "if_corner_case": "no space after the dot in a wrapped chain; boolean "
+    "operators converted to and/or/not",
     "long_atom_expressions": (
         'line length: the golden keeps a long `^"..."` node path on one 107-column line'
     ),
@@ -132,65 +148,23 @@ GDFORMAT2_GUIDE_DIVERGENCES: Dict[str, str] = {
     # the chain per segment. The lambda only exempts its own lines.
     "bug_326_multistatement_lambda_corner_case_workaround": "line length: a dot chain "
     "with a too-wide base breaks per segment",
-    "addition_n_subtraction_expressions": "continuation lines indented two levels",
     # A multiline collection packs its items on one continuation line while they fit,
     # closing with the trailing comma the guide asks of a multiline list. The golden leaves
     # them one per line because the author wrote a trailing comma, which is a shape, not a
     # rule: the comma forces multiline, and a packed list is multiline. Packing regardless of
     # the comma is also what makes formatting stable - the first run adds the comma, and the
     # second run previously exploded what the first had packed.
-    # A call *statement* whose arguments do not fit: it wraps, and its arguments take the
-    # guide's two indent levels rather than the golden's one. Before `c5e4990` it was not
-    # wrapped at all, whatever its width.
-    "long_call_statements": "continuation lines indented two levels",
     "force_multiline_array": "a multiline collection packs its items while they fit",
     "force_multiline_dict": "a multiline collection packs its items while they fit",
     "simple_function_annotations": "a multiline collection packs its items while they fit",
+    "await_expressions": "a multiline collection packs its items while they fit",
+    "type_cast_corner_case_expressions": "a multiline collection packs its items while they fit",
     "complex_unistatement_lambdas": "a multiline collection packs its items while they fit; "
     "single-line dict brace spacing",
-    "long_multistatement_lambdas": "continuation lines indented two levels; "
-    "multiline trailing comma",
-    "bug_156_trailing_comma_corner_case": "continuation lines indented two levels",
-    "long_arithmetic_expression": "continuation lines indented two levels",
-    "multiplication_division_remainder_expressions": "continuation lines indented two levels",
-    "negation_n_bitwise_not_expressions": "continuation lines indented two levels",
-    "or_xor_and_shift_bitwise_expressions": "continuation lines indented two levels",
-    "power_expressions": "continuation lines indented two levels",
-    "type_cast_expressions": "continuation lines indented two levels",
-    "type_test_expressions": "continuation lines indented two levels",
-    # The guide asks for two indent levels on a continuation line, and gdformat2 writes them
-    # now, so every wrapped call, chain, ternary, preload, annotation argument or parameter
-    # list sits one level deeper than the golden, which keeps legacy's single level. Arrays,
-    # dictionaries, enums and subscripts keep one level in both, because the guide names them
-    # as the exception to that rule.
-    "array_n_dict_expression_comments": "continuation lines indented two levels",
-    "attribute_expressions": "continuation lines indented two levels",
-    "await_expressions": "continuation lines indented two levels",
-    "bug_148_complex_func_header": "continuation lines indented two levels",
-    "bug_195_dot_chain_corner_case": "continuation lines indented two levels",
-    "bug_205_static_func_corner_case": "continuation lines indented two levels",
-    "bug_339_multiline_lambda": "continuation lines indented two levels",
-    "call_expressions": "continuation lines indented two levels",
-    "complex_multistatement_lambdas": "continuation lines indented two levels",
-    "complex_signal_statements": "continuation lines indented two levels",
-    "enhanced_operator_chain": "continuation lines indented two levels",
-    "inline_lambdas_w_comments": "continuation lines indented two levels",
-    "long_attribute_expression_corner_case": "continuation lines indented two levels",
-    "multiline_annotations": "continuation lines indented two levels",
-    "multiline_content_tests": "continuation lines indented two levels",
-    "multiline_preload_workaround": "continuation lines indented two levels",
-    "simple_function_definitions": "continuation lines indented two levels",
-    "standalone_comments_in_expressions": "continuation lines indented two levels",
-    "type_cast_corner_case_expressions": "continuation lines indented two levels",
-    "variadic_functions": "continuation lines indented two levels",
-    "complex_dot_chains": "continuation lines indented two levels; single-line dict brace spacing",
-    "complex_function_definitions": "continuation lines indented two levels; "
-    "multiline trailing comma",
-    "if_corner_case": "continuation lines indented two levels; boolean "
-    "operators converted to and/or/not",
-    "long_unistatement_lambdas": "continuation lines indented two levels; multiline trailing comma",
-    "parentheses_expressions_removal": "continuation lines indented two levels; "
-    "single-line dict brace spacing; multiline trailing comma",
+    "array_n_dict_expression_comments": "a multiline collection packs its items while they "
+    "fit; no space after the dot in a wrapped chain",
+    "bug_156_trailing_comma_corner_case": "a multiline collection packs its items while they "
+    "fit; no space after the dot in a wrapped chain",
 }
 
 

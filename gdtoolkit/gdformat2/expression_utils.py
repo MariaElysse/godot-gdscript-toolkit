@@ -4,39 +4,16 @@ from lark import Tree, Token
 def continuation_indent(indent_string: str) -> str:
     """The indent for a line that continues the expression opened on an earlier line.
 
-    The guide: "Since continuation lines are still part of the same expression, 2 indent levels
-    should be used instead of one." Arrays, dictionaries and enums are the exception and keep a
-    single level, which is what `collection_indent` is for. A block body - a suite, a lambda's
-    body, an accessor list - is not a continuation and stays at one level too.
-    """
-    return indent_string + "\t\t"
-
-
-def collection_indent(indent_string: str) -> str:
-    """The indent for the items of an array, a dictionary or an enum: a single level.
-
-    The guide calls these out as the exception to the two levels a continuation line gets,
-    "to distinguish continuation lines" from the items of a collection.
+    A continuation line gets a single indent level, the same as the items of an array, a
+    dictionary or an enum (`collection_indent`). A block body - a suite, a lambda's body, an
+    accessor list - is not a continuation and stays at one level per nesting, too.
     """
     return indent_string + "\t"
 
 
-def continuation_indent_for(
-    indent_string: str, content_width: int, limit: int, tab_size: int = 4
-) -> str:
-    """The continuation indent for a line `content_width` wide, one level when two would overflow.
-
-    The guide asks for two levels on a continuation line and also to keep every line under the
-    limit; the limit wins where they conflict, because a long line is the one a reader suffers
-    from. A layout whose content fits on one line inside parentheses at one level but not at two
-    has to ask for that here, or its own fit test rejects the block it just built and it falls
-    back to a form with a line over the limit - which is what `long_boolean_test_expressions`
-    showed for a chain of `not`s.
-    """
-    two_levels = continuation_indent(indent_string)
-    if len(two_levels.replace("\t", " " * tab_size)) + content_width <= limit:
-        return two_levels
-    return collection_indent(indent_string)
+def collection_indent(indent_string: str) -> str:
+    """The indent for the items of an array, a dictionary or an enum: a single level."""
+    return indent_string + "\t"
 
 
 def remove_outer_parentheses(expression) -> object:

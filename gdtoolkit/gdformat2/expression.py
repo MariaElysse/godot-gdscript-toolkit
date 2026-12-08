@@ -12,7 +12,6 @@ from .context import ExpressionContext
 from .expression_utils import (
     collection_indent,
     continuation_indent,
-    continuation_indent_for,
 )
 from .style_config import StyleConfig
 from .types import FormattedLine, FormattedLines
@@ -809,11 +808,11 @@ def _format_comma_separated_list(
             )
             first = False
         else:
-            indent2 = "    " if "\t" not in indent_string else "\t\t"
+            indent2 = "    " if "\t" not in indent_string else "\t"
             lines.append((None, f"{indent2}{elem_text},"))
 
     # Add trailing comma and close
-    last_indent = "    " if "\t" not in indent_string else "\t\t"
+    last_indent = "    " if "\t" not in indent_string else "\t"
     text = f"\n{last_indent}]  {expression_context.suffix_string}"  # type: ignore
     return lines
 
@@ -1360,8 +1359,8 @@ def _format_postfix_multi(  # noqa: C901
     # use paren-wrapped multiline format.
     if has_forced_multiline_children:
         # The chain's segments are continuation lines of the `(` this wraps them in, so they get
-        # the two levels; the items of a subscript's own brackets, and its closing bracket, hang
-        # off that indent by one, which is the single level the guide gives a collection.
+        # the single continuation level; the items of a subscript's own brackets, and its closing
+        # bracket, hang off that indent by one.
         inner_indent2 = continuation_indent(indent_string)
         elem_indent = inner_indent2 + "\t"
         bracket_close_indent = inner_indent2
@@ -2029,7 +2028,7 @@ def _format_postfix_multi(  # noqa: C901
                     prefix_str[1:] if prefix_str.startswith(".") else prefix_str
                 )
                 result_lines.append((None, f"{inner_indent}.{_call_display}("))
-                # The lambda continues the call's own line, so it sits two levels in from the
+                # The lambda continues the call's own line, so it sits one level in from the
                 # segment; its body is a block and takes one more from its header.
                 result_lines.extend(
                     _format_lambda_multi(
@@ -2163,7 +2162,7 @@ def _format_postfix_multi(  # noqa: C901
                     if is_paren_wrapped:
                         result_lines.append((None, f"{inner_indent}{prefix_str}[("))
                         result_lines.append(
-                            (None, f"{inner_indent}\t\t{inner_sub_content}")
+                            (None, f"{inner_indent}\t{inner_sub_content}")
                         )
                         close_char = ")]"
                     else:
@@ -2970,11 +2969,9 @@ def _format_unary_operator_chain_multi(
         compact_segments.append(f"{op_prefix}{pval}")
 
     compact_display = " ".join(compact_segments)
-    # A chain of unary operators is one unbreakable operand, so the indent is what has to give
-    # when the content only fits inside the parentheses at one level.
-    inner_indent = continuation_indent_for(
-        indent_string, len(compact_display), max_len, style.tab_size if style else 4
-    )
+    # A chain of unary operators is one unbreakable operand; it goes on a continuation line,
+    # one indent level in.
+    inner_indent = continuation_indent(indent_string)
     inner_content_width = len((inner_indent + compact_display).replace("\t", "    "))
 
     # Add opening paren: prefix is like "var w = -" → first output line becomes "var w = -("
@@ -2986,8 +2983,7 @@ def _format_unary_operator_chain_multi(
         close = f") {suffix_text}".rstrip() if suffix_text else ")"
         result_lines.append((None, f"{indent_string}{close}"))
     else:
-        # Split each operand on its own line. One operand per line is short, so this branch
-        # gets the full two levels even when the compact form had to settle for one.
+        # Split each operand on its own line.
         inner_indent = continuation_indent(indent_string)
         for i, seg in enumerate(compact_segments):
             if i == 0:
@@ -4128,11 +4124,8 @@ def _format_operator_chain_multi(
             pending_op = ""
 
     compact_display = " ".join(f"{op} {text}" if op else text for op, text, _ in items)
-    # The indent gives way to the limit when the chain fits on one line inside the parentheses
-    # only at one level.
-    inner_indent = continuation_indent_for(
-        indent_string, len(compact_display), max_len, style.tab_size if style else 4
-    )
+    # The operands go on continuation lines, one indent level in.
+    inner_indent = continuation_indent(indent_string)
     inner_content_width = len((inner_indent + compact_display).replace("\t", "    "))
 
     # If an operand is itself forced multiline (e.g. an array with a trailing comma), the
@@ -4159,9 +4152,7 @@ def _format_operator_chain_multi(
         return result_lines
 
     # Long chain: one operand per line. Each operand is re-formatted on its own so
-    # nested parenthesized chains expand rather than staying on a single long line. One
-    # operand per line is short, so this branch gets the full two levels even when the
-    # compact form above had to settle for one.
+    # nested parenthesized chains expand rather than staying on a single long line.
     inner_indent = continuation_indent(indent_string)
     result_lines = [(first_line_no, f"{indent_string}{prefix_text}(")]
     for i, (op, _text, node) in enumerate(items):
@@ -4442,7 +4433,7 @@ def _format_lambda_multi(  # noqa: C901
         )
 
     # Param lines with commas (except last). The parameter list continues the lambda header's
-    # line, so it gets the guide's two indent levels; the body below is a block and keeps the
+    # line, so it gets the single continuation level; the body below is a block and keeps the
     # one `inner_body_indent` gives it.
     param_indent = continuation_indent(indent_string)
     for pi, pname in enumerate(param_names):

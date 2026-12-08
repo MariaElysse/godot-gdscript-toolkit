@@ -1,7 +1,7 @@
 from lark import Tree, Token
 
 from .context import ExpressionContext
-from .expression_utils import continuation_indent_for
+from .expression_utils import continuation_indent
 from .style_config import StyleConfig
 from .types import FormattedLines, Outcome
 from .expression import format_expression
@@ -318,12 +318,10 @@ def _wrap_value_in_parens(lines, indent_string, prefix_text, style):
         return None
     value_text = lines[0][1][len(prefix_text) :]
     header = f"{prefix_text}("
-    # The value sits two levels in, or one when two would not leave it under the limit: this
-    # exists to *fix* a line that is too wide, so it must not decline the wrap the guide allows
-    # for exactly that. A chain of `not`s is one unbreakable operand and needs the one level.
-    inner_indent = continuation_indent_for(
-        indent_string, _display_width(value_text), limit, style.tab_size if style else 4
-    )
+    # The value sits one level in, the indent every continuation line takes: this exists to
+    # *fix* a line that is too wide, so it must not decline the wrap the formatter allows for
+    # exactly that.
+    inner_indent = continuation_indent(indent_string)
     inner = f"{inner_indent}{value_text}"
     if _display_width(header) > limit or _display_width(inner) > limit:
         return None

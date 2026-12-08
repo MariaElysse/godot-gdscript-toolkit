@@ -25,13 +25,6 @@ def format_code(
     Returns:
         Formatted GDScript source code as a string.
     """
-    tab_size = 4 if not style.use_spaces else style.tab_size
-    indent_string = (
-        "\t" * ((tab_size) // max(tab_size, 1))
-        if not style.use_spaces
-        else " " * (tab_size or 4)
-    )
-
     # Extract top-level items from root start node
     top_items = _extract_top_level(tree)
 
@@ -43,85 +36,7 @@ def format_code(
     if formatted_lines and formatted_lines[-1][1] != "":
         formatted_lines.append((None, ""))
 
-    formatted_lines = _limit_preserving_continuations(
-        formatted_lines, style, indent_string
-    )
-
     return "\n".join(line for _, line in formatted_lines)
-
-
-def _limit_preserving_continuations(lines, style, indent_string):
-    """Drop a `(` block to one indent level when two levels put a line over the limit.
-
-    The guide asks for two indent levels on a continuation line, and it also asks to keep every
-    line under 100 characters. Where the two conflict the limit wins, because a long line is the
-    one a reader actually suffers from: a block whose content would overflow at two levels is
-    written at one, and `continuation_indent` cannot know that when it is called. Arrays,
-    dictionaries, enums and subscripts are at one level already, so only a `(` block is ever
-    relaxed, and a line deeper inside a nested collection is left to that collection's layout.
-    """
-    if style is None or not lines:
-        return lines
-    limit = style.line_length
-    result = list(lines)
-    for _ in range(8):
-        relaxed = _relax_one_block(result, limit, indent_string)
-        if not relaxed:
-            return result
-    return result
-
-
-def _relax_one_block(lines, limit, indent_string):
-    """Dedent one over-long `(` block by a level. True when a block was dedented."""
-    unit = indent_string or "\t"
-    unit_width = len(unit.replace("\t", "    "))
-    for start, end, opener_indent in _paren_blocks(lines):
-        widths = [len(text.replace("\t", "    ")) for _n, text in lines[start:end]]
-        if not widths or max(widths) <= limit:
-            continue
-        # Only a block that still has a level to give, and only when giving it helps. A block
-        # whose widest line stays over the limit even a level shallower is left at two levels:
-        # the code then keeps the indent the guide asks for, and the long line is the
-        # `unbreakable-line` check's business - a 96-column parameter name cannot be fixed by
-        # indenting it, and dedenting for nothing makes the block harder to read.
-        if not any(
-            text.startswith(opener_indent + unit + unit)
-            for _n, text in lines[start:end]
-        ):
-            continue
-        if max(widths) - unit_width > limit:
-            continue
-        for index in range(start, end):
-            line_no, text = lines[index]
-            if text.startswith(unit):
-                lines[index] = (line_no, text[len(unit) :])
-        return True
-    return False
-
-
-def _paren_blocks(lines):
-    """(content start index, content end index, opener indent) for every `(` block."""
-    blocks = []
-    stack = []
-    for index, (_line_no, text) in enumerate(lines):
-        stripped = text.lstrip("\t ")
-        indent = text[: len(text) - len(stripped)]
-        for character in stripped:
-            if character == "#":
-                break
-            if character in "([{":
-                stack.append((character, indent, index))
-            elif character in ")]}" and stack:
-                character_open, opener_indent, opener_index = stack.pop()
-                if character_open == "(":
-                    blocks.append((opener_index + 1, index, opener_indent))
-    return blocks
-
-
-def _block_is_over_long(lines, start, end, limit):
-    return any(
-        len(text.replace("\t", "    ")) > limit for _line_no, text in lines[start:end]
-    )
 
 
 def _extract_top_level(tree: Tree):  # noqa: C901

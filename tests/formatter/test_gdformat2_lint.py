@@ -123,13 +123,13 @@ def test_code_order_ignores_comments_that_carry_no_order(source):
 # ─── continuation indent ──────────────────────────────────────────────────────
 
 
-def test_continuation_indent_wants_two_levels():
+def test_continuation_indent_reports_a_two_level_block():
     """A block is reported once, at its first content line: the indent is the block's."""
     source = (
         "func f() -> void:\n"
         "\tcall_a_function(\n"
-        "\t\tfirst_argument,\n"
-        "\t\tsecond_argument\n"
+        "\t\t\tfirst_argument,\n"
+        "\t\t\tsecond_argument\n"
         "\t)\n"
     )
     problems = [
@@ -140,26 +140,16 @@ def test_continuation_indent_wants_two_levels():
     assert [problem.line for problem in problems] == [3]
 
 
-def test_continuation_indent_accepts_one_level_when_two_would_overflow():
-    """The limit wins over the indent: a block that fits at one level and not at two is right.
-
-    The chain is 90 columns, so two levels (three tabs, 12 columns) would put it at 102 while
-    the one level it has (two tabs, 8) sits at 98 - the shape the formatter produces for a
-    chain of `not`s in `long_boolean_test_expressions`.
-    """
-    chain = "not " * 22 + "tt"
-    source = "func f() -> void:\n\tvar c = (\n\t\t" + chain + "\n\t)\n"
+def test_continuation_indent_accepts_one_level():
+    """A continuation line takes a single indent level, which is what gdformat2 writes."""
+    source = (
+        "func f() -> void:\n"
+        "\tcall_a_function(\n"
+        "\t\tfirst_argument,\n"
+        "\t\tsecond_argument\n"
+        "\t)\n"
+    )
     assert "continuation-indent" not in checks_of(source)
-
-
-def test_continuation_indent_still_reports_a_block_that_is_over_either_way():
-    """A block over the limit at one level too keeps the two levels, so the indent is reported.
-
-    The long line itself is the `unbreakable-line` check's business, not the indent's.
-    """
-    chain = "not " * 30 + "true"
-    source = "func f() -> void:\n\tvar c = (\n\t\t" + chain + "\n\t)\n"
-    assert "continuation-indent" in checks_of(source)
 
 
 def test_continuation_indent_reports_a_backslash_continuation():
@@ -172,14 +162,8 @@ def test_continuation_indent_reports_a_backslash_continuation():
     assert [problem.line for problem in problems] == [3]
 
 
-def test_continuation_indent_accepts_two_levels():
-    source = (
-        "func f() -> void:\n"
-        "\tcall_a_function(\n"
-        "\t\t\tfirst_argument,\n"
-        "\t\t\tsecond_argument\n"
-        "\t)\n"
-    )
+def test_continuation_indent_accepts_a_one_level_backslash_continuation():
+    source = "func f() -> void:\n\tvar x = 1 + \\\n\t\t1\n"
     assert "continuation-indent" not in checks_of(source)
 
 
@@ -189,7 +173,7 @@ def test_continuation_indent_leaves_arrays_and_dicts_alone():
 
 
 def test_continuation_indent_leaves_a_closing_bracket_alone():
-    source = "func f() -> void:\n\tcall_a_function(\n\t\t\targument\n\t)\n"
+    source = "func f() -> void:\n\tcall_a_function(\n\t\targument\n\t)\n"
     assert "continuation-indent" not in checks_of(source)
 
 

@@ -164,15 +164,13 @@ def format_annotation(  # noqa: C901
             end_line,
         )
 
-    # Too long: put the arguments on their own line(s). The arguments sit two levels in, or one
-    # when two would not leave them under the limit - an annotation whose single argument is a
-    # long string has only the one level to give, and without this the layout declares the
-    # joined arguments too wide and gives every argument its own line, comment and all.
-    from .expression_utils import continuation_indent_for
+    # Too long: put the arguments on their own line(s). The arguments sit one level in, the
+    # indent every continuation line takes - an annotation whose single argument is a long
+    # string has only that one level, and without this the layout declares the joined
+    # arguments too wide and gives every argument its own line, comment and all.
+    from .expression_utils import continuation_indent
 
-    inner_indent = continuation_indent_for(
-        indent_string, len(joined), max_len, style.tab_size if style else 4
-    )
+    inner_indent = continuation_indent(indent_string)
     inner_width = len(inner_indent.replace("\t", "    "))
     lines: FormattedLines = [(line_num, f"{indent_string}{name}(")]
     if args_list and inner_width + len(joined) <= max_len:
@@ -193,8 +191,7 @@ def format_annotation(  # noqa: C901
         else:
             lines.append((None, f"{inner_indent}{joined}{suffix}"))
     elif args_list:
-        # One argument per line: each line is short, so this shape takes the full two levels
-        # even when the joined form above had to settle for one.
+        # One argument per line, each on its own continuation line.
         from .expression_utils import continuation_indent
 
         arg_indent = continuation_indent(indent_string)
